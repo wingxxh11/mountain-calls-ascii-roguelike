@@ -4,7 +4,7 @@
 export function bindKeyboard(handlers) {
   document.addEventListener('keydown', (event) => {
     const key = event.key.toLowerCase();
-    if (handlers.encounterOpen() && ['1', '2', '3'].includes(key)) {
+    if (handlers.encounterOpen() && ['1', '2', '3', '4'].includes(key)) {
       handlers.choose(key);
       return;
     }

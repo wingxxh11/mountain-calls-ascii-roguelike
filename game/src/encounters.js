@@ -6,11 +6,18 @@
 // on the grid that hunt you turn by turn; position, not a menu,
 // decides. Both change how the run ends: hit points, rations, storm
 // time and warmth all carry forward.
+//
+// R2 revision (lane 0116): each choice now carries a consequence
+// preview line (HP / stamina / storm turns / warmth / rations) so
+// the tactical tradeoff reads at a glance in the panel, and a
+// fourth, gear-gated way out appears when you carry the gear that
+// opens it — gear visibly shapes the choice set itself, not only
+// the price of the standing options.
 
 export function encounterChoices(kind, state) {
   const { gear, onIce, rations } = state;
   if (kind === 'wolves') {
-    return [
+    const choices = [
       {
         key: '1',
         label: 'Throw salted meat',
@@ -46,6 +53,19 @@ export function encounterChoices(kind, state) {
         hp() { return 0; },
       },
     ];
+    if (gear.has('lantern')) {
+      choices.push({
+        key: '4',
+        label: 'Gear: blaze the lantern',
+        detail: 'wolves shy from the flare: safe, -2 warmth (oil burned)',
+        apply(s) {
+          s.warmth -= 2;
+          return 'You swing the lantern wide. Eyes flinch back into the pines. -2 warmth.';
+        },
+        hp() { return 0; },
+      });
+    }
+    return choices;
   }
   if (kind === 'rockfall') {
     return [
@@ -151,6 +171,32 @@ export function encounterChoices(kind, state) {
       hp() { return 0; },
     },
   ];
+}
+
+// Consequence preview: the exact state deltas a choice will apply,
+// shown in the panel before the player commits. HP comes from the
+// choice's own hp() so the preview can never drift from the result;
+// the other deltas mirror each apply() above.
+export function choicePreview(choice, state) {
+  const parts = [];
+  const hp = choice.hp(state);
+  parts.push(hp === 0 ? 'HP ±0' : `HP ${hp > 0 ? '+' : ''}${hp}`);
+  const extra = {
+    'Throw salted meat': state.rations > 0 ? ['rations -1'] : [],
+    'Fight them off': ['warmth +2'],
+    'Back into the choke point': ['storm +6 turns', 'stamina -2'],
+    'Gear: blaze the lantern': ['warmth -2'],
+    'Dash through the fall': [state.gear.has('rope') ? 'stamina -2' : 'stamina -3'],
+    'Wait it out under the overhang': ['storm +8 turns'],
+    'Climb around the fall': ['stamina -2'],
+    'Ring the shrine bell': state.gear.has('bell') ? ['HP +3 (blessing)'] : [],
+    'Fight the wraith': ['ice calms'],
+    'Flee downhill': ['rations -1', 'storm +3 turns'],
+    'Flare the lantern': [],
+    'Swing through the swarm': ['pace kept'],
+    'Crawl low and slow': ['stamina -2', 'storm +4 turns'],
+  }[choice.label] || [];
+  return [...parts, ...extra].join(' · ');
 }
 
 export const ENCOUNTER_TITLES = {

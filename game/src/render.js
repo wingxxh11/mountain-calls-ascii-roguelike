@@ -6,7 +6,7 @@
 
 import { MAP_W, MAP_H, REGION_W, REGION_H, regionIndexAt } from './world.js';
 import { GEAR } from './quests.js';
-import { ENCOUNTER_TITLES } from './encounters.js';
+import { ENCOUNTER_TITLES, choicePreview } from './encounters.js';
 
 const TILE_COLORS = {
   '@': '#ffd75e',
@@ -80,7 +80,7 @@ function mapHtml(state, x0, y0, w, h) {
         const numeral = regionNumeralAt(state, x, y);
         const tile = visibleTile(state, x, y);
         html += numeral && (tile === '.' || tile === '~' || tile === '*')
-          ? `<span style="color:#6e7b8a">${numeral}</span>`
+          ? `<span style="color:#e6edf3;font-weight:700;background:#2b3442;border-radius:2px">${numeral}</span>`
           : tileSpan(tile);
       }
     }
@@ -97,10 +97,13 @@ function panelHtml(state) {
   const phase = state.questDone ? 'RETURN: get back to the Trailhead (>)' : 'CLIMB: reach the quest goal';
   let encounter = '';
   if (state.encounter) {
+    const previewState = { gear: state.gear, rations: state.rations };
     const choices = state.encounter.choices
-      .map((c) => `<div class="choice"><b>[${c.key}] ${c.label}</b><br><span class="dim">${c.detail}</span></div>`)
+      .map((c) => `<div class="choice"><b>[${c.key}] ${c.label}</b> <span class="fx">→ ${choicePreview(c, previewState)}</span><br><span class="dim">${c.detail}</span></div>`)
       .join('');
-    encounter = `<div class="encounter"><h3>⚠ ${ENCOUNTER_TITLES[state.encounter.kind]}</h3>${choices}<div class="dim">Press 1, 2 or 3 — the choice changes how this ends.</div></div>`;
+    const keys = state.encounter.choices.map((c) => c.key).join(', ');
+    const ground = state.world.grid[state.player.y][state.player.x] === '~' ? ' — you stand on ice' : '';
+    encounter = `<div class="encounter"><h3>⚠ ${ENCOUNTER_TITLES[state.encounter.kind]}${ground}</h3>${choices}<div class="dim">Press ${keys} — each choice ends this differently, and the costs carry forward.</div></div>`;
   }
   const banner = state.banner ? `<div class="banner">${state.banner}</div>` : '';
   const log = state.log.slice(-5).map((line) => `<div>${line}</div>`).join('');
@@ -115,7 +118,7 @@ function panelHtml(state) {
     ${banner}
     ${encounter}
     <div class="log">${log}</div>
-    <div class="legend">@ you · &gt; trailhead · C cairn clue · R relic · S shrine · D den · ! danger · ~ ice · = chasm (rope) · * dark (lantern) · c/r/l/b/s gear · ^ rock · T pine · w meltwater</div>
+    <div class="legend">@ you · &gt; trailhead · C cairn clue · R relic · S shrine · D den · ! danger · ~ ice · = chasm (rope) · * dark (lantern) · c/r/l/b/s gear · ^ rock · % avalanche rubble (return) · T pine · w meltwater · numbered waymarkers 1–9 mark each region</div>
     <div class="credits">Move: arrow keys / WASD · R restart · N new seed. ASCII glyphs and mountain art: original, drawn by the maker for this game; no external art packs used. An original roguelike, not a fork or port.</div>`;
 }
 
@@ -126,6 +129,7 @@ function outcomeHtml(state) {
     <div class="row"><b>Outcome:</b> ${outcome.text}</div>
     <div class="row"><b>Quest:</b> ${state.quest.title} — ${state.questDone ? 'completed' : 'unfinished'}</div>
     <div class="row"><b>Seed:</b> ${state.seed} · <b>Turns:</b> ${state.turns} · <b>Regions visited:</b> ${state.visited.size}/9 · <b>HP left:</b> ${Math.max(0, state.hp)}</div>
+    <div class="row"><b>Pass crossed:</b> ${state.world.regions.map((r) => `${r.number}${state.visited.has(r.index) ? '✓' : '·'}`).join(' ')} <span class="dim">(regions 1–9; ✓ = entered)</span></div>
     <div class="row"><b>Gear carried:</b> ${[...state.gear].map((k) => GEAR[k].name).join(', ') || 'none'}</div>
     <div class="log">${state.log.slice(-6).map((line) => `<div>${line}</div>`).join('')}</div>
     <div class="credits">Press R to climb again on this seed, N for a new seed. ASCII glyphs and mountain art: original, drawn by the maker for this game; no external art packs used. An original roguelike, not a fork or port.</div>`;
