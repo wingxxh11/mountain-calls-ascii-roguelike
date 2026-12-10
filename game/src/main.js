@@ -102,7 +102,7 @@ function openEncounter(enc) {
     choices: encounterChoices(enc.kind, { gear: state.gear, onIce, rations: state.rations }),
     ref: enc,
   };
-  say('Danger on the trail. Choose: 1, 2 or 3.');
+  say(`Danger on the trail. Choose: ${state.encounter.choices.map((c) => c.key).join(', ')} — the panel previews each cost.`);
 }
 
 function resolveChoice(key) {

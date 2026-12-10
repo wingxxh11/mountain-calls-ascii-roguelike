@@ -159,7 +159,10 @@ export function changePass(world, rng) {
   for (let y = y0; y < y0 + REGION_H; y++) {
     for (let x = x0; x < x0 + REGION_W; x++) {
       if (grid[y][x] === '.' && sealedCount < 14 && rng.chance(0.5)) {
-        grid[y][x] = '^';
+        // Avalanche debris reads as '%' rubble, distinct from the
+        // '^' rock that was always there, so the changed pass is
+        // visible at a glance on the return map.
+        grid[y][x] = '%';
         sealedCount++;
       }
     }
@@ -180,7 +183,7 @@ export function changePass(world, rng) {
 }
 
 export function isWalkable(tile, gear) {
-  if (tile === '#' || tile === 'T' || tile === '^') return false;
+  if (tile === '#' || tile === 'T' || tile === '^' || tile === '%') return false;
   if (tile === '=') return gear.has('rope');
   return true;
 }

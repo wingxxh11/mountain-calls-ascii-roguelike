@@ -21,10 +21,11 @@ export function stageShot(state, params, api) {
     state.clueKnown = true;
     state.gear.add('crampons');
     state.gear.add('rope');
+    state.gear.add('lantern');
     state.turns = 37;
     state.hp = 17;
     state.visited = new Set([6, 3, 4]);
-    say('Picked up crampons — it gates ice. Picked up climbing rope — it gates chasms.');
+    say('Picked up crampons — it gates ice. Picked up climbing rope — it gates chasms. Picked up lantern — it opens a fourth way past wolves.');
     const enc = world.encounters.find((e) => e.kind === 'wolves') || world.encounters[0];
     teleport(enc.x, enc.y);
     if (!state.encounter) openEncounter(enc);
